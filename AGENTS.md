@@ -20,7 +20,7 @@
 | 加密 | CryptoKit（HMAC-SHA256） |
 | 安全存储 | Keychain |
 | Markdown | swift-markdown-ui |
-| Captcha | WKWebView 桥接（Turnstile / TongjiCaptcha） |
+| Captcha | WKWebView 桥接（Cap / TongjiCaptcha） |
 | 包管理 | Swift Package Manager |
 | 项目生成 | XcodeGen（`project.yml`） |
 | 测试 | Swift Testing + XCTest |

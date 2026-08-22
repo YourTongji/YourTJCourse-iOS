@@ -120,49 +120,69 @@ private enum CaptchaMessageHandler {
 // MARK: - HTML Builder
 
 private enum CaptchaHTMLBuilder {
+    /// Widget sources are pinned so upstream releases cannot change
+    /// behavior without an explicit version bump here.
+    private enum WidgetSource {
+        static let cap = "https://cdn.jsdelivr.net/npm/@cap.js/widget@0.1.57/cap.min.js"
+        static let tongji = "https://captcha.tongji.edu.cn/captcha/script/api.js"
+    }
+
     static func build(for config: CaptchaConfig) -> String {
         switch config {
-        case .turnstile:
-            turnstileHTML(config: config)
+        case let .cap(apiEndpoint):
+            capHTML(apiEndpoint: apiEndpoint)
         case .tongjiCaptcha:
-            tongjiHTML(config: config)
+            tongjiHTML()
         }
     }
 
-    private static func turnstileHTML(config: CaptchaConfig) -> String {
+    private static func capHTML(apiEndpoint: String) -> String {
         """
         <!DOCTYPE html>
         <html>
         <head>
             <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-            <script src="\(config.scriptURL)" async defer></script>
+            <script src="\(WidgetSource.cap)"></script>
             <style>
                 body { margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; background: transparent; }
-                .cf-turnstile { transform: scale(0.85); transform-origin: center; }
             </style>
         </head>
         <body>
-            <div class="cf-turnstile" \(config.renderAttributes) data-callback="\(config.callbackName)"></div>
+            <cap-widget
+                data-cap-api-endpoint="\(apiEndpoint)"
+                data-cap-i18n-initial-state="确认你是真人"
+                data-cap-i18n-verifying-label="正在验证..."
+                data-cap-i18n-solved-label="你是真人"
+                data-cap-i18n-error-label="出错了，请重试"
+            ></cap-widget>
             <script>
-                function \(config.callbackName)(token) {
-                    window.webkit.messageHandlers.\(CaptchaMessageHandler.name).postMessage(token);
-                }
-                window.addEventListener('error', function(e) {
-                    window.webkit.messageHandlers.\(CaptchaMessageHandler.name).postMessage({ error: e.message || 'Unknown error' });
+                const widget = document.querySelector('cap-widget');
+                widget.addEventListener('solve', (event) => {
+                    window.webkit.messageHandlers.\(CaptchaMessageHandler.name).postMessage(event.detail.token);
                 });
+                widget.addEventListener('error', (event) => {
+                    window.webkit.messageHandlers.\(CaptchaMessageHandler.name).postMessage({ error: event.detail.message || 'Widget error' });
+                });
+                window.addEventListener('error', function(e) {
+                    if (e.target && e.target.src) {
+                        window.webkit.messageHandlers.\(CaptchaMessageHandler.name).postMessage({ error: 'Failed to load ' + e.target.src });
+                        return;
+                    }
+                    window.webkit.messageHandlers.\(CaptchaMessageHandler.name).postMessage({ error: e.message || 'Unknown error' });
+                }, true);
             </script>
         </body>
         </html>
         """
     }
 
-    private static func tongjiHTML(config: CaptchaConfig) -> String {
+    private static func tongjiHTML() -> String {
         """
         <!DOCTYPE html>
         <html>
         <head>
             <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-            <script src="\(config.scriptURL)"></script>
+            <script src="\(WidgetSource.tongji)"></script>
             <style>
                 body { margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; background: transparent; }
             </style>
@@ -170,13 +190,13 @@ private enum CaptchaHTMLBuilder {
         <body>
             <div id="captcha-container"></div>
             <script>
-                function \(config.callbackName)(token) {
+                function tongjiCallback(token) {
                     window.webkit.messageHandlers.\(CaptchaMessageHandler.name).postMessage(token);
                 }
                 function initCaptcha() {
                     if (typeof turnstile !== 'undefined') {
                         turnstile.render('#captcha-container', {
-                            callback: \(config.callbackName)
+                            callback: tongjiCallback
                         });
                     } else {
                         window.webkit.messageHandlers.\(CaptchaMessageHandler.name).postMessage({ error: 'Captcha SDK not loaded' });

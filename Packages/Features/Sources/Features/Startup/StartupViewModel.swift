@@ -55,7 +55,7 @@ public final class StartupViewModel {
         }
     }
 
-    public func verifyWithTurnstile(token: String) async {
+    public func verifyCaptcha(token: String) async {
         phase = .verifying
         do {
             let response: StartupVerifyResponse = try await client.post(
