@@ -34,9 +34,9 @@ public struct StartupGateView: View {
                 MaintenanceContentView(config: config, onRefresh: { Task { await viewModel.refreshRuntimeState() } })
 
             case .captcha:
-                CaptchaContent(onVerify: { token in
-                    Task { await viewModel.verifyWithTurnstile(token: token) }
-                })
+                CaptchaContent { token in
+                    Task { await viewModel.verifyCaptcha(token: token) }
+                }
 
             case .verifying:
                 Spacer()
@@ -73,7 +73,7 @@ public struct StartupGateView: View {
 
 // MARK: - Captcha Content
 
-/// The branded landing screen displaying the app icon and Turnstile verification.
+/// The branded landing screen displaying the app icon and Cap verification.
 private struct CaptchaContent: View {
     let onVerify: (String) -> Void
 
@@ -97,7 +97,7 @@ private struct CaptchaContent: View {
             Spacer()
 
             CaptchaView(
-                config: .turnstile(siteKey: AppConstants.turnstileSiteKey, action: "startup_gate"),
+                config: .cap(apiEndpoint: AppConstants.capAPIEndpoint),
                 onToken: onVerify
             )
             .frame(maxWidth: 340)

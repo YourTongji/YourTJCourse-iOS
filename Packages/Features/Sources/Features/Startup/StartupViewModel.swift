@@ -55,7 +55,7 @@ public final class StartupViewModel {
         }
     }
 
-    public func verifyWithTurnstile(token: String) async {
+    public func verifyCaptcha(token: String) async {
         phase = .verifying
         do {
             let response: StartupVerifyResponse = try await client.post(
@@ -120,6 +120,10 @@ public final class StartupViewModel {
 
 private struct StartupVerifyBody: Codable, Sendable {
     let token: String
+    /// The backend routes verification by provider: "cap" hits our
+    /// self-hosted Cap instance; an absent provider keeps the legacy
+    /// Turnstile path for old App Store builds.
+    let provider: String = "cap"
 }
 
 private struct StartupVerifyResponse: Codable, Sendable {

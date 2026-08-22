@@ -17,7 +17,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		02C2C54A6C6FCBF5F5F84211 /* YourTJ Course.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "YourTJ Course.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		02C2C54A6C6FCBF5F5F84211 /* YourTJCourse.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = YourTJCourse.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		03020D3C81116FDAEA633185 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		1AC57C4DAEBE4478E29F6D3C /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		205B4FCACB9A50D34F48DAC6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -70,7 +70,7 @@
 		AE7BF95F47EDFA30FB1AA1A3 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				02C2C54A6C6FCBF5F5F84211 /* YourTJ Course.app */,
+				02C2C54A6C6FCBF5F5F84211 /* YourTJCourse.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -120,7 +120,7 @@
 				8C3D4A292442B8AC1BB3C742 /* Features */,
 			);
 			productName = YourTJCourse;
-			productReference = 02C2C54A6C6FCBF5F5F84211 /* YourTJ Course.app */;
+			productReference = 02C2C54A6C6FCBF5F5F84211 /* YourTJCourse.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -133,6 +133,7 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					D780E969BDC694320A707979 = {
+						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -213,10 +214,11 @@
 			buildSettings = {
 				API_BASE = "$(API_BASE)";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CAP_API_ENDPOINT = "$(CAP_API_ENDPOINT)";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CREDIT_API_BASE = "$(CREDIT_API_BASE)";
-				DEVELOPMENT_TEAM = 4HJTS3G3T2;
+				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -227,7 +229,6 @@
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TURNSTILE_SITE_KEY = "$(TURNSTILE_SITE_KEY)";
 			};
 			name = Release;
 		};
@@ -286,7 +287,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -352,7 +353,7 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -361,10 +362,11 @@
 			buildSettings = {
 				API_BASE = "$(API_BASE)";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CAP_API_ENDPOINT = "$(CAP_API_ENDPOINT)";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CREDIT_API_BASE = "$(CREDIT_API_BASE)";
-				DEVELOPMENT_TEAM = 4HJTS3G3T2;
+				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -375,7 +377,6 @@
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TURNSTILE_SITE_KEY = "$(TURNSTILE_SITE_KEY)";
 			};
 			name = Debug;
 		};
