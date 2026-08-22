@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.1.0-0AB5C9?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.1.2-0AB5C9?style=flat-square">
   <img alt="Platform" src="https://img.shields.io/badge/platform-iOS%2018%2B-0AB5C9?style=flat-square&logo=apple&logoColor=white">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-6.0-F05138?style=flat-square&logo=swift&logoColor=white">
   <img alt="UI" src="https://img.shields.io/badge/UI-SwiftUI-0AB5C9?style=flat-square&logo=swift&logoColor=white">
