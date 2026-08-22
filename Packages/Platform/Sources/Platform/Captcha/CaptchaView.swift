@@ -20,7 +20,7 @@ public struct CaptchaView: View {
 
     public var body: some View {
         switch config {
-        case .turnstile:
+        case .cap:
             webCaptchaView
         case .tongjiCaptcha:
             TongjiCaptchaView(onToken: onToken)
@@ -93,18 +93,16 @@ public struct CaptchaView: View {
 
 #Preview {
     VStack(spacing: 20) {
-        CaptchaView(
-            config: .turnstile(siteKey: "1x00000000000000000000AA", action: "preview"),
-            onToken: { print("Token: \($0)") }
-        )
+        CaptchaView(config: .cap(apiEndpoint: "https://cap.yourtj.de/776360bdff/")) { token in
+            print("Token: \(token)")
+        }
         .padding()
 
         Divider()
 
-        CaptchaView(
-            config: .tongjiCaptcha(action: "preview"),
-            onToken: { print("Token: \($0)") }
-        )
+        CaptchaView(config: .tongjiCaptcha(action: "preview")) { token in
+            print("Token: \(token)")
+        }
         .padding()
     }
 }

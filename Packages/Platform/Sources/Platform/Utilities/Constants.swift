@@ -39,11 +39,13 @@ public enum AppConstants {
 
     // MARK: - Captcha
 
-    /// Cloudflare Turnstile site key for the production environment.
-    public static let turnstileSiteKey: String = {
-        let production = "0x4AAAAAACLdrWZ26NAi5n6O"
+    /// Full Cap API endpoint (server + site key, trailing slash included),
+    /// consumed by the startup-gate captcha widget. Override at build time
+    /// via `CAP_API_ENDPOINT` in `.xcconfig`.
+    public static let capAPIEndpoint: String = {
+        let production = "https://cap.yourtj.de/776360bdff/"
         guard let configValue = Bundle.main.object(
-            forInfoDictionaryKey: "TURNSTILE_SITE_KEY"
+            forInfoDictionaryKey: "CAP_API_ENDPOINT"
         ) as? String else {
             return production
         }
@@ -51,9 +53,6 @@ public enum AppConstants {
         let trimmed = configValue.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? production : trimmed
     }()
-
-    /// Web origin used to load Turnstile HTML so server-side hostname checks match production.
-    public static let turnstileBaseURL = URL(string: "https://xk.yourtj.de")
 
     /// The base URL for Tongji image captcha challenges.
     /// Override at build time via `TONGJI_CAPTCHA_BASE` in `.xcconfig`.

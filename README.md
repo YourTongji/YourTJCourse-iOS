@@ -42,7 +42,7 @@
 
 | 模块 | 功能 | 状态 |
 |------|------|:---:|
-| **启动闸门** | Captcha 验证（TongjiCaptcha / Turnstile WKWebView 桥接）、维护态检测、运行时状态检查 | `✅ Stable` |
+| **启动闸门** | Captcha 验证（Cap / TongjiCaptcha WKWebView 桥接）、维护态检测、运行时状态检查 | `✅ Stable` |
 | **课程浏览** | 无限滚动列表、关键词搜索（300ms 防抖）、只看有评价筛选、NavigationLink 进入详情 | `✅ Stable` |
 | **课程详情** | 课程信息头、AI 总结卡片（含优缺点/关键词/共识/代表性评价）、Markdown 评价列表、点赞/取消、隐藏/举报、关联课程（同教师/同课号） | `✅ Stable` |
 | **评价系统** | 写/编辑评价表单、评分选择、Markdown 正文、学期/昵称选填、Captcha 集成、HMAC edit_token 编辑鉴权 | `✅ Stable` |
@@ -184,7 +184,7 @@ YourTJCourse-iOS/
 │   │
 │   ├── Platform/                     # Cross-cutting utilities
 │   │   ├── Markdown/                 # swift-markdown-ui renderer
-│   │   ├── Captcha/                  # WKWebView bridge, TongjiCaptcha, Turnstile
+│   │   ├── Captcha/                  # WKWebView bridge, Cap, TongjiCaptcha
 │   │   ├── Logger/                   # os.Logger wrapper
 │   │   └── Utilities/                # AppVersion, Constants
 │   │
@@ -214,7 +214,7 @@ YourTJCourse-iOS/
 | Cryptography | CryptoKit (HMAC-SHA256) |
 | Secure Storage | Keychain (with biometric protection) |
 | Markdown | swift-markdown-ui |
-| Captcha | WKWebView bridge (Turnstile / TongjiCaptcha) |
+| Captcha | WKWebView bridge (Cap / TongjiCaptcha) |
 | Package Manager | Swift Package Manager |
 | Project Generation | XcodeGen |
 
