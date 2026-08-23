@@ -11,7 +11,7 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     SWIFT_STRICT_CONCURRENCY: complete
-    TARGETED_DEVICE_FAMILY: "1"  # iPhone only for MVP
+    TARGETED_DEVICE_FAMILY: "1,2"  # iPhone + iPad
 
 configFiles:
   Debug: Config/Debug.xcconfig
@@ -47,7 +47,7 @@ targets:
         # Mark Info.plist keys from xcconfig
         API_BASE: $(API_BASE)
         CREDIT_API_BASE: $(CREDIT_API_BASE)
-        TURNSTILE_SITE_KEY: $(TURNSTILE_SITE_KEY)
+        CAP_API_ENDPOINT: $(CAP_API_ENDPOINT)
     dependencies:
       - package: DomainKit
       - package: DesignSystem

@@ -143,6 +143,7 @@ fileprivate struct SchedulerCourseReviewInfo: Equatable, Sendable {
 }
 
 public struct SchedulerView: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var viewModel: SchedulerViewModel
     @State private var selectedPage: SchedulerPage = .filters
     @State private var activeTimetableSlot: SchedulerTimetableSlot?
@@ -150,12 +151,73 @@ public struct SchedulerView: View {
     @State private var showsFavoriteImport = false
     @State private var showSyncChanges = false
     @State private var reviewTarget: SchedulerReviewTarget?
+    @State private var schedulerDetailPath = NavigationPath()
 
     public init() {
         self._viewModel = State(initialValue: SchedulerViewModel())
     }
 
     public var body: some View {
+        Group {
+            if horizontalSizeClass == .regular {
+                regularLayout
+            } else {
+                compactLayout
+            }
+        }
+        .task { await viewModel.load() }
+        .onAppear {
+            viewModel.refreshFavorites()
+            Task { await viewModel.syncSelectedClasses() }
+        }
+        .onChange(of: viewModel.unacknowledgedChangeCount) { _, count in
+            if count > 0 { showSyncChanges = true }
+        }
+        .sheet(isPresented: $showSyncChanges) {
+            SyncChangeSheet(viewModel: viewModel)
+        }
+        .onChange(of: viewModel.selectedCalendarId) { _, _ in
+            Task { await viewModel.calendarChanged() }
+        }
+        .onChange(of: viewModel.selectedGrade) { _, _ in
+            Task { await viewModel.gradeChanged() }
+        }
+        .sheet(item: $activeTimetableSlot) { slot in
+            SchedulerSlotSheet(
+                viewModel: viewModel,
+                slot: slot,
+                onDismiss: { activeTimetableSlot = nil }
+            )
+        }
+        .sheet(isPresented: $showsFavoriteImport) {
+            SchedulerFavoriteImportSheet(
+                viewModel: viewModel,
+                onDismiss: { showsFavoriteImport = false }
+            )
+        }
+        .confirmationDialog(
+            "清空排课数据？",
+            isPresented: $showsClearConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("清空候选和已选课程", role: .destructive) {
+                viewModel.clearPlannerData()
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("当前候选列表、已选课程和课表数据都会被删除，筛选条件会保留。")
+        }
+        .alert("提示", isPresented: .init(
+            get: { viewModel.error != nil },
+            set: { if !$0 { viewModel.dismissError() } }
+        )) {
+            Button("好", role: .cancel) { viewModel.dismissError() }
+        } message: {
+            Text(viewModel.error ?? "")
+        }
+    }
+
+    private var compactLayout: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 Picker("排课页面", selection: $selectedPage) {
@@ -171,75 +233,75 @@ public struct SchedulerView: View {
                 pageContent
             }
             .navigationTitle("排课")
-            .navigationDestination(item: $reviewTarget) { target in
-                SchedulerCourseByCodeView(
-                    courseCode: target.courseCode,
-                    teacherName: target.teacherName,
-                    teacherCode: target.teacherCode
-                )
-            }
-            .task { await viewModel.load() }
-            .onAppear {
-                viewModel.refreshFavorites()
-                Task { await viewModel.syncSelectedClasses() }
-            }
-            .onChange(of: viewModel.unacknowledgedChangeCount) { _, count in
-                if count > 0 { showSyncChanges = true }
-            }
-            .sheet(isPresented: $showSyncChanges) {
-                SyncChangeSheet(viewModel: viewModel)
-            }
-            .onChange(of: viewModel.selectedCalendarId) { _, _ in
-                Task { await viewModel.calendarChanged() }
-            }
-            .onChange(of: viewModel.selectedGrade) { _, _ in
-                Task { await viewModel.gradeChanged() }
-            }
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showsClearConfirmation = true
-                    } label: {
-                        Image(systemName: "trash")
-                    }
-                    .disabled(!viewModel.hasPlannerData)
-                    .accessibilityLabel("清空排课数据")
-                }
-            }
-            .sheet(item: $activeTimetableSlot) { slot in
-                SchedulerSlotSheet(
-                    viewModel: viewModel,
-                    slot: slot,
-                    onDismiss: { activeTimetableSlot = nil }
-                )
-            }
-            .sheet(isPresented: $showsFavoriteImport) {
-                SchedulerFavoriteImportSheet(
-                    viewModel: viewModel,
-                    onDismiss: { showsFavoriteImport = false }
-                )
-            }
-            .confirmationDialog(
-                "清空排课数据？",
-                isPresented: $showsClearConfirmation,
-                titleVisibility: .visible
-            ) {
-                Button("清空候选和已选课程", role: .destructive) {
-                    viewModel.clearPlannerData()
-                }
-                Button("取消", role: .cancel) {}
-            } message: {
-                Text("当前候选列表、已选课程和课表数据都会被删除，筛选条件会保留。")
-            }
-            .alert("提示", isPresented: .init(
-                get: { viewModel.error != nil },
-                set: { if !$0 { viewModel.dismissError() } }
-            )) {
-                Button("好", role: .cancel) { viewModel.dismissError() }
-            } message: {
-                Text(viewModel.error ?? "")
+                clearToolbarItem
             }
         }
+        .navigationDestination(item: $reviewTarget) { target in
+            reviewDestination(for: target)
+        }
+        .navigationDestination(for: CourseDetailDestination.self) { destination in
+            courseDetailDestination(for: destination)
+        }
+    }
+
+    private var regularLayout: some View {
+        NavigationSplitView {
+            List {
+                filterSection
+                majorSection
+                timeLookupSection
+                favoriteImportSection
+                resultsSection
+                selectedPageSection
+            }
+            .refreshable { await viewModel.load() }
+            .navigationTitle("排课")
+            .toolbar {
+                clearToolbarItem
+            }
+        } detail: {
+            NavigationStack(path: $schedulerDetailPath) {
+                List {
+                    timetableSection
+                }
+                .refreshable { await viewModel.load() }
+                .navigationTitle("周课表")
+                .navigationBarTitleDisplayMode(.inline)
+            }
+            .navigationDestination(for: SchedulerReviewTarget.self) { target in
+                reviewDestination(for: target)
+            }
+            .navigationDestination(for: CourseDetailDestination.self) { destination in
+                courseDetailDestination(for: destination)
+            }
+        }
+        .navigationSplitViewStyle(.balanced)
+    }
+
+    private var clearToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button {
+                showsClearConfirmation = true
+            } label: {
+                Image(systemName: "trash")
+            }
+            .disabled(!viewModel.hasPlannerData)
+            .accessibilityLabel("清空排课数据")
+        }
+    }
+
+    private func reviewDestination(for target: SchedulerReviewTarget) -> some View {
+        SchedulerCourseByCodeView(
+            courseCode: target.courseCode,
+            teacherName: target.teacherName,
+            teacherCode: target.teacherCode
+        )
+    }
+
+    private func courseDetailDestination(for destination: CourseDetailDestination) -> some View {
+        CourseDetailView(courseId: destination.courseId, showsRelatedCourses: destination.loadsRelatedCourses)
+            .id(destination.courseId)
     }
 
     // All four pages are kept alive in a ZStack and toggled via opacity so each
@@ -661,9 +723,11 @@ public struct SchedulerView: View {
                             viewModel.remove(course: course, teachingClass: teachingClass)
                         },
                         onShowReview: { teachingClass in
-                            reviewTarget = SchedulerReviewTarget(
-                                courseCode: course.courseCode,
-                                teachingClass: teachingClass
+                            showReview(
+                                SchedulerReviewTarget(
+                                    courseCode: course.courseCode,
+                                    teachingClass: teachingClass
+                                )
                             )
                         }
                     )
@@ -679,6 +743,16 @@ public struct SchedulerView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+        }
+    }
+
+    private func showReview(_ target: SchedulerReviewTarget) {
+        if horizontalSizeClass == .regular {
+            var path = NavigationPath()
+            path.append(target)
+            schedulerDetailPath = path
+        } else {
+            reviewTarget = target
         }
     }
 
@@ -1873,6 +1947,96 @@ private struct SchedulerSlotSheet: View {
     let onDismiss: () -> Void
     @State private var selectedPage: SchedulerSlotSheetPage = .candidates
     @State private var reviewTarget: SchedulerReviewTarget?
+    @State private var ratingFilter: String = ""
+    @State private var campusFilter: String = ""
+    @State private var dayFilter: Int? = nil
+    private var currentSelectedClass: SchedulerSelectedClass? {
+        viewModel.selectedClass(day: slot.day, section: slot.section)
+    }
+    private var unfilteredCandidates: [SchedulerClassCandidate] {
+        viewModel.loadedCandidateClasses(
+            day: slot.day,
+            section: slot.section,
+            excluding: currentSelectedClass
+        )
+    }
+    private var availableCampuses: [String] {
+        let campuses = Set(unfilteredCandidates.map(\.teachingClass.campus))
+            .filter { !$0.isEmpty }
+        return Array(campuses).sorted()
+    }
+    private var availableDays: [Int] {
+        let days = Set(
+            unfilteredCandidates.flatMap { candidate in
+                candidate.teachingClass.arrangementInfo.compactMap(\.occupyDay)
+            }
+        )
+        return Array(days).sorted()
+    }
+    private var hasActiveFilters: Bool {
+        !ratingFilter.isEmpty || !campusFilter.isEmpty || dayFilter != nil
+    }
+    private var filteredCandidates: [SchedulerClassCandidate] {
+        unfilteredCandidates.filter { candidate in
+            if !campusFilter.isEmpty, candidate.teachingClass.campus != campusFilter { return false }
+            if !ratingFilter.isEmpty {
+                guard let info = viewModel.reviewInfo(course: candidate.course, teachingClass: candidate.teachingClass) else { return false }
+                if !allowedGradesForFilter(ratingFilter).contains(info.ratingGrade) { return false }
+            }
+            if let day = dayFilter, !candidate.teachingClass.arrangementInfo.contains(where: { $0.occupyDay == day }) { return false }
+            return true
+        }
+    }
+    private func allowedGradesForFilter(_ filter: String) -> Set<String> {
+        switch filter {
+        case "推荐+": return ["优秀", "推荐"]
+        case "中等+": return ["优秀", "推荐", "中等"]
+        case "谨慎": return ["谨慎"]
+        default: return []
+        }
+    }
+    private func dayName(_ day: Int) -> String {
+        ["", "周一", "周二", "周三", "周四", "周五", "周六", "周日"][safe: day] ?? "未定"
+    }
+    private var ratingFilterRow: some View {
+        Picker("评分筛选", selection: $ratingFilter) {
+            Text("全部").tag("")
+            Text("推荐+").tag("推荐+")
+            Text("中等+").tag("中等+")
+            Text("谨慎").tag("谨慎")
+        }
+        .pickerStyle(.segmented)
+    }
+    private var campusFilterRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                FilterChip(title: "全部校区", isSelected: campusFilter.isEmpty) {
+                    campusFilter = ""
+                }
+                ForEach(availableCampuses, id: \.self) { campus in
+                    FilterChip(title: campus, isSelected: campusFilter == campus) {
+                        campusFilter = campus
+                    }
+                }
+            }
+            .padding(.horizontal, 4)
+        }
+    }
+    private var dayFilterRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                FilterChip(title: "全部星期", isSelected: dayFilter == nil) {
+                    dayFilter = nil
+                }
+                ForEach(availableDays, id: \.self) { day in
+                    FilterChip(title: dayName(day), isSelected: dayFilter == day) {
+                        dayFilter = day
+                    }
+                }
+            }
+            .padding(.horizontal, 4)
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -1888,6 +2052,18 @@ private struct SchedulerSlotSheet: View {
                             }
                         }
                         .pickerStyle(.segmented)
+                    }
+
+                    if selectedPage == .candidates {
+                        Section {
+                            ratingFilterRow
+                            if availableCampuses.count > 1 {
+                                campusFilterRow
+                            }
+                            if availableDays.count > 1 {
+                                dayFilterRow
+                            }
+                        }
                     }
 
                     switch selectedPage {
@@ -1935,14 +2111,24 @@ private struct SchedulerSlotSheet: View {
     }
 
     private func loadedCandidateSection(replacing selectedClass: SchedulerSelectedClass?) -> some View {
-        let candidates = viewModel.loadedCandidateClasses(
-            day: slot.day,
-            section: slot.section,
-            excluding: selectedClass
-        )
+        let candidates = filteredCandidates
+        let headerTitle = selectedClass == nil ? "该时段候选课程" : "可替换候选课程"
 
-        return Section(selectedClass == nil ? "该时段候选课程" : "可替换候选课程") {
-            if candidates.isEmpty {
+        return Section {
+            if candidates.isEmpty && hasActiveFilters {
+                VStack(spacing: 12) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.title)
+                        .foregroundStyle(.secondary)
+                    Text("没有匹配的课程")
+                        .font(.headline)
+                    Text("当前筛选条件下没有候选课程，请调整筛选条件")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 32)
+            } else if candidates.isEmpty {
                 ContentUnavailableView(
                     selectedClass == nil ? "暂无候选课程" : "暂无可替换候选",
                     systemImage: "calendar.badge.exclamationmark",
@@ -1993,6 +2179,22 @@ private struct SchedulerSlotSheet: View {
                         }
                     )
                 }
+            }
+        } header: {
+            if hasActiveFilters {
+                HStack {
+                    Text(headerTitle)
+                    Spacer()
+                    Text("\(candidates.count)/\(unfilteredCandidates.count)")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 2)
+                        .background(AppColors.cyan.opacity(0.15))
+                        .clipShape(Capsule())
+                }
+            } else {
+                Text(headerTitle)
             }
         }
     }
@@ -2096,10 +2298,7 @@ private struct SchedulerCourseByCodeView: View {
             case .loading:
                 LoadingView(message: "正在查找评课...")
             case .loaded(let courseId):
-                // The user already picked a specific teaching class, so don't show
-                // the "same course other teachers" related section (which lists the
-                // course's other parallel teaching classes).
-                CourseDetailView(courseId: courseId, showsRelatedCourses: false)
+                CourseDetailView(courseId: courseId, showsRelatedCourses: true)
             case .failed(let message):
                 ErrorStateView(message: message) {
                     Task { await load() }
