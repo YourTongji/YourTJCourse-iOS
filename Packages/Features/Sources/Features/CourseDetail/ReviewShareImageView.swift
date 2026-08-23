@@ -14,7 +14,34 @@ public struct ReviewShareImageView: View {
     public init(courseDetail: CourseDetail, review: Review) {
         self.courseDetail = courseDetail
         self.review = review
-        self.markdownBlocks = ShareMarkdownParser.parse(review.comment)
+        self.markdownBlocks = Self.boundedBlocks(from: review.comment)
+    }
+
+    /// Caps how much of the comment is rasterized so a 10k-character
+    /// review cannot produce a multi-hundred-MB bitmap at 3x scale.
+    private static let maxCommentLength = 1_200
+
+    private static func boundedBlocks(from comment: String) -> [ShareMarkdownBlock] {
+        let blocks = ShareMarkdownParser.parse(comment)
+        var bounded: [ShareMarkdownBlock] = []
+        var usedCharacters = 0
+
+        for block in blocks {
+            usedCharacters += block.text.count
+            if usedCharacters > maxCommentLength {
+                break
+            }
+            bounded.append(block)
+        }
+
+        if usedCharacters > maxCommentLength {
+            if bounded.isEmpty, let first = blocks.first {
+                bounded.append(ShareMarkdownBlock(kind: first.kind, text: String(first.text.prefix(maxCommentLength))))
+            }
+            bounded.append(ShareMarkdownBlock(kind: .paragraph, text: "…内容过长，长图已截断"))
+        }
+
+        return bounded
     }
 
     public var body: some View {
@@ -641,11 +668,14 @@ private struct BeamAvatarData {
     }
 
     private static func hashCode(_ name: String) -> Int {
+        // Java-style hash * 31 + c overflows Swift's checked arithmetic once
+        // the name passes ~18 ASCII characters; wrap instead of trapping and
+        // keep the result non-negative for the modulo math below.
         var hash = 0
         for scalar in name.unicodeScalars {
-            hash = ((hash << 5) - hash + Int(scalar.value))
+            hash = hash &* 31 &+ Int(scalar.value)
         }
-        return abs(hash)
+        return hash == Int.min ? Int.max : abs(hash)
     }
 
     private static func digit(_ number: Int, position: Int) -> Int {
