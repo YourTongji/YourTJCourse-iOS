@@ -1,5 +1,6 @@
-import Foundation
 import DomainKit
+import Foundation
+import os
 
 public struct LocalReviewStore: Sendable {
     private let mineKey: String
@@ -68,6 +69,11 @@ public struct LocalReviewStore: Sendable {
             return try JSONDecoder().decode([MyReviewEntry].self, from: data)
                 .sorted { $0.savedAt > $1.savedAt }
         } catch {
+            // Quarantine the undecodable payload instead of dropping it, so
+            // the next write cannot silently destroy the user's only copy.
+            Self.logger.error("Failed to decode cached reviews for \(key, privacy: .public)")
+            UserDefaults.standard.set(data, forKey: key + Self.corruptSuffix)
+            UserDefaults.standard.removeObject(forKey: key)
             return []
         }
     }
@@ -88,4 +94,9 @@ public struct LocalReviewStore: Sendable {
         }
         UserDefaults.standard.set(data, forKey: key)
     }
+}
+
+extension LocalReviewStore {
+    private static let corruptSuffix = ".corrupt"
+    private static let logger = Logger(subsystem: "com.yourtj.course.DataKit", category: "LocalReviewStore")
 }
