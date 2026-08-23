@@ -11,7 +11,7 @@
   <a href="https://testflight.apple.com/join/KkBg6quW">
     <img alt="TestFlight" src="https://img.shields.io/badge/TestFlight-公测加入-0AB5C9?style=flat-square&logo=apple&logoColor=white">
   </a>
-  <img alt="Version" src="https://img.shields.io/badge/version-1.1.2-0AB5C9?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.1.3-0AB5C9?style=flat-square">
   <img alt="Platform" src="https://img.shields.io/badge/platform-iOS%2017%2B-0AB5C9?style=flat-square&logo=apple&logoColor=white">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-6.0-F05138?style=flat-square&logo=swift&logoColor=white">
   <img alt="UI" src="https://img.shields.io/badge/UI-SwiftUI-0AB5C9?style=flat-square&logo=swift&logoColor=white">
