@@ -237,6 +237,7 @@ public final class WalletViewModel {
         let hash = userHash
         guard !hash.isEmpty, transactionHasMore, !isLoadingTransactions else { return }
         isLoadingTransactions = true
+        transactionError = nil
         defer { isLoadingTransactions = false }
         do {
             let nextPage = transactionPage + 1

@@ -21,6 +21,7 @@ public final class CourseDetailViewModel {
     public private(set) var isFavorite = false
 #if os(iOS)
     public private(set) var shareImage: UIImage?
+    public private(set) var shareImageError: String?
 #endif
 
     let courseId: Int
@@ -185,15 +186,21 @@ public final class CourseDetailViewModel {
 
 #if os(iOS)
     public func prepareShareImage(for review: Review, courseDetail: CourseDetail) {
+        shareImageError = nil
         let content = ReviewShareImageView(courseDetail: courseDetail, review: review)
             .frame(width: 640)
         let renderer = ImageRenderer(content: content)
         renderer.scale = 3.0
-        shareImage = renderer.uiImage
+        if let image = renderer.uiImage {
+            shareImage = image
+        } else {
+            shareImageError = "生成分享图片失败，请重试"
+        }
     }
 
     public func clearShareImage() {
         shareImage = nil
+        shareImageError = nil
     }
 #endif
 
@@ -203,6 +210,9 @@ public final class CourseDetailViewModel {
         }
 
         courseDetail = detail.replacingReview(review)
+        // Keep the local my-reviews cache in sync so likes made here do not
+        // resurface stale counts under 我的评价.
+        localReviewStore.updateMineReview(review)
     }
 }
 

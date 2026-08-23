@@ -124,6 +124,14 @@ public struct CourseDetailView: View {
                 ShareSheet(items: [image])
             }
         }
+        .alert("分享失败", isPresented: .init(
+            get: { viewModel.shareImageError != nil },
+            set: { if !$0 { viewModel.clearShareImage() } }
+        )) {
+            Button("好", role: .cancel) { viewModel.clearShareImage() }
+        } message: {
+            Text(viewModel.shareImageError ?? "")
+        }
 #endif
     }
 

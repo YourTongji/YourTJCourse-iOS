@@ -43,9 +43,24 @@ public struct WalletTransactionView: View {
                 TransactionRow(tx: tx, isIncome: tx.toUserHash == userHash)
             }
             if viewModel.transactionHasMore {
-                ProgressView()
+                if let loadMoreError = viewModel.transactionError, !viewModel.transactions.isEmpty {
+                    VStack(spacing: 8) {
+                        Text(loadMoreError)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                        Button("重试") {
+                            Task { await viewModel.loadMoreTransactions() }
+                        }
+                        .font(.caption)
+                    }
                     .frame(maxWidth: .infinity)
-                    .task { await viewModel.loadMoreTransactions() }
+                    .padding(.vertical, 8)
+                } else {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                        .task { await viewModel.loadMoreTransactions() }
+                }
             } else if !viewModel.transactions.isEmpty {
                 Text("仅展示近期记录")
                     .font(.caption)
